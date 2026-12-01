@@ -1,0 +1,117 @@
+/* Small and narrow phones. */
+@media (max-width: 360px) {
+  .screen {
+    padding-inline: max(12px, env(safe-area-inset-left));
+  }
+
+  .button {
+    padding-inline: 14px;
+  }
+}
+
+/* Short screens: tighten the vertical rhythm so the menu fits. */
+@media (max-height: 640px) and (orientation: portrait) {
+  .brand__emblem {
+    width: 56px;
+  }
+
+  .menu {
+    gap: 10px;
+  }
+
+  .menu__nav {
+    gap: 8px;
+  }
+
+  .button--large {
+    min-height: 48px;
+  }
+
+  /* Secondary buttons keep a comfortable but tighter height. */
+  .menu__nav .button:not(.button--large) {
+    min-height: 40px;
+    padding-block: 6px;
+  }
+
+  .best-score {
+    padding-block: 3px;
+  }
+}
+
+/* Landscape phones and short windows: brand beside the buttons. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .menu {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'brand nav'
+      'score nav'
+      'quick nav';
+    align-content: center;
+    column-gap: clamp(16px, 4vw, 48px);
+    width: min(100%, 820px);
+  }
+
+  .menu .brand {
+    grid-area: brand;
+  }
+
+  .menu__nav {
+    grid-area: nav;
+    gap: 8px;
+    justify-self: center;
+  }
+
+  .menu .best-score {
+    grid-area: score;
+    justify-self: center;
+  }
+
+  .menu .quick-settings {
+    grid-area: quick;
+  }
+
+  .brand__emblem {
+    width: clamp(48px, 16vh, 90px);
+  }
+
+  .button--large {
+    min-height: 48px;
+  }
+}
+
+/* Large desktop screens. */
+@media (min-width: 1600px) and (min-height: 900px) {
+  body {
+    font-size: 1.2rem;
+  }
+
+  .menu {
+    width: 560px;
+    zoom: 1.12;
+  }
+}
+
+/* Very short landscape phones: drop the emblem so every control fits. */
+@media (orientation: landscape) and (max-height: 380px) {
+  .menu .brand__emblem {
+    display: none;
+  }
+
+  .menu {
+    row-gap: 6px;
+  }
+
+  .menu__nav {
+    gap: 6px;
+  }
+
+  .menu__nav .button {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+
+  .menu__footer {
+    padding-top: 4px;
+  }
+}

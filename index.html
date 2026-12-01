@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#050716">
+  <meta name="description" content="WEB APOCALYPSE, a smart brick breaker game. Break the code. Destroy the virus.">
+  <title>WEB APOCALYPSE</title>
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <!-- Home-screen install on Android and iOS -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Apocalypse">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <script>
+    // Runs before the first paint so the page never flashes the wrong theme.
+    (function () {
+      var saved;
+      try { saved = JSON.parse(localStorage.getItem('webapocalypse.preferences.v1')); } catch (e) { saved = null; }
+      var theme = saved && (saved.theme === 'dark' || saved.theme === 'light') ? saved.theme
+        : window.matchMedia && !window.matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-view="menu">
+  <noscript>
+    <div class="boot-notice">
+      <p lang="en" dir="ltr">WEB APOCALYPSE needs JavaScript.</p>
+      <p lang="fr" dir="ltr">WEB APOCALYPSE nécessite JavaScript.</p>
+      <p lang="ar" dir="rtl">تحتاج لعبة WEB APOCALYPSE إلى JavaScript.</p>
+    </div>
+  </noscript>
+  <!-- Shown only for file:// where ES modules cannot load, so it cannot use the translation system. -->
+  <div id="boot-notice" class="boot-notice" hidden>
+    <p lang="en" dir="ltr">Browsers block this game when the file is opened directly. In this folder, double-click <code>start.command</code> (macOS) or <code>start.bat</code> (Windows).</p>
+    <p lang="fr" dir="ltr">Le navigateur bloque le jeu en ouverture directe. Dans ce dossier, double-cliquez sur <code>start.command</code> (macOS) ou <code>start.bat</code> (Windows).</p>
+    <p lang="ar" dir="rtl">يمنع المتصفح تشغيل اللعبة بفتح الملف مباشرة. داخل هذا المجلد انقر مرتين على <code dir="ltr">start.command</code> في macOS أو <code dir="ltr">start.bat</code> في Windows.</p>
+  </div>
+  <script>
+    if (location.protocol === 'file:') document.getElementById('boot-notice').hidden = false;
+  </script>
+
+  <div class="backdrop" aria-hidden="true">
+    <div class="backdrop__glow"></div>
+    <div class="backdrop__grid"></div>
+    <canvas id="backdrop-canvas" class="backdrop__particles"></canvas>
+    <div class="backdrop__watermark" data-logo="emblem"></div>
+  </div>
+
+  <div id="app">
+    <!-- Main menu -->
+    <main class="screen screen--menu" data-screen="menu" aria-labelledby="menu-title" hidden>
+      <div class="menu">
+        <header class="brand">
+          <div class="brand__emblem" data-logo="emblem"></div>
+          <h1 id="menu-title" class="brand__title">
+            <span class="visually-hidden" data-i18n="app.title"></span>
+            <span class="brand__wordmark" data-logo="wordmark"></span>
+          </h1>
+          <p class="brand__tagline" data-i18n="app.tagline"></p>
+        </header>
+
+        <nav class="menu__nav" data-i18n-attr="aria-label:menu.navLabel">
+          <button type="button" class="button button--primary button--large" data-action="start" data-autofocus data-i18n="menu.start"></button>
+          <button type="button" class="button" data-action="how-to-play" data-i18n="menu.howToPlay"></button>
+          <button type="button" class="button" data-action="settings" data-i18n="menu.settings"></button>
+          <button type="button" class="button" data-action="about" data-i18n="menu.about"></button>
+        </nav>
+
+        <p class="best-score">
+          <span class="best-score__label" data-i18n="menu.bestScore"></span>
+          <output class="best-score__value" data-best-score dir="ltr">0</output>
+        </p>
+
+        <div class="quick-settings" role="group" data-i18n-attr="aria-label:menu.quickLabel">
+          <fieldset class="segmented segmented--compact">
+            <legend class="visually-hidden" data-i18n="settings.language"></legend>
+            <label class="segmented__option"><input type="radio" name="menu-language" value="ar" data-setting="language"><span lang="ar" data-language-name="ar"></span></label>
+            <label class="segmented__option"><input type="radio" name="menu-language" value="fr" data-setting="language"><span lang="fr" data-language-name="fr"></span></label>
+            <label class="segmented__option"><input type="radio" name="menu-language" value="en" data-setting="language"><span lang="en" data-language-name="en"></span></label>
+          </fieldset>
+          <fieldset class="segmented segmented--compact segmented--icons">
+            <legend class="visually-hidden" data-i18n="settings.theme"></legend>
+            <label class="segmented__option" data-i18n-attr="title:theme.dark"><input type="radio" name="menu-theme" value="dark" data-setting="theme"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor"/></svg><span class="visually-hidden" data-i18n="theme.dark"></span></span></label>
+            <label class="segmented__option" data-i18n-attr="title:theme.light"><input type="radio" name="menu-theme" value="light" data-setting="theme"><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg><span class="visually-hidden" data-i18n="theme.light"></span></span></label>
+          </fieldset>
+        </div>
+      </div>
+      <footer class="menu__footer">
+        <span data-i18n="menu.role"></span>
+        <span data-version></span>
+      </footer>
+    </main>
+
+    <!-- Settings -->
+    <main class="screen screen--page" data-screen="settings" aria-labelledby="settings-title" hidden>
+      <div class="page">
+        <header class="page__header">
+          <button type="button" class="button button--ghost button--back" data-action="back" data-autofocus><span class="button__arrow" aria-hidden="true">←</span> <span data-i18n="common.back"></span></button>
+          <h1 id="settings-title" class="page__title" data-i18n="menu.settings"></h1>
+        </header>
+        <p class="notice" data-storage-warning data-i18n="settings.storageWarning" hidden></p>
+
+        <section class="panel" aria-labelledby="settings-appearance">
+          <h2 id="settings-appearance" class="panel__title" data-i18n="settings.appearance"></h2>
+          <fieldset class="field">
+            <legend class="field__label" data-i18n="settings.theme"></legend>
+            <div class="segmented">
+              <label class="segmented__option"><input type="radio" name="settings-theme" value="dark" data-setting="theme"><span data-i18n="theme.dark"></span></label>
+              <label class="segmented__option"><input type="radio" name="settings-theme" value="light" data-setting="theme"><span data-i18n="theme.light"></span></label>
+            </div>
+          </fieldset>
+          <fieldset class="field">
+            <legend class="field__label" data-i18n="settings.language"></legend>
+            <div class="segmented">
+              <label class="segmented__option"><input type="radio" name="settings-language" value="ar" data-setting="language"><span lang="ar" data-language-name="ar"></span></label>
+              <label class="segmented__option"><input type="radio" name="settings-language" value="fr" data-setting="language"><span lang="fr" data-language-name="fr"></span></label>
+              <label class="segmented__option"><input type="radio" name="settings-language" value="en" data-setting="language"><span lang="en" data-language-name="en"></span></label>
+            </div>
+          </fieldset>
+          <button type="button" class="button button--ghost" data-action="reset-device" data-i18n="settings.deviceReset"></button>
+        </section>
+
+        <section class="panel" aria-labelledby="settings-audio">
+          <h2 id="settings-audio" class="panel__title" data-i18n="settings.audio"></h2>
+          <div class="field">
+            <label class="field__label" for="master-volume" data-i18n="settings.master"></label>
+            <output class="field__value" data-setting-output="masterVolume"></output>
+            <input id="master-volume" class="range" type="range" min="0" max="1" step="0.05" data-setting="masterVolume">
+          </div>
+          <div class="field">
+            <label class="field__label" for="sfx-volume" data-i18n="settings.sfx"></label>
+            <output class="field__value" data-setting-output="sfxVolume"></output>
+            <input id="sfx-volume" class="range" type="range" min="0" max="1" step="0.05" data-setting="sfxVolume">
+          </div>
+          <div class="field">
+            <label class="field__label" for="music-volume" data-i18n="settings.music"></label>
+            <output class="field__value" data-setting-output="musicVolume"></output>
+            <input id="music-volume" class="range" type="range" min="0" max="1" step="0.05" data-setting="musicVolume">
+          </div>
+          <label class="switch"><span data-i18n="settings.backgroundMusic"></span><input type="checkbox" role="switch" data-setting="music"></label>
+          <label class="switch"><span data-i18n="settings.mute"></span><input type="checkbox" role="switch" data-setting="muted"></label>
+        </section>
+
+        <section class="panel" aria-labelledby="settings-gameplay">
+          <h2 id="settings-gameplay" class="panel__title" data-i18n="settings.gameplay"></h2>
+          <fieldset class="field">
+            <legend class="field__label" data-i18n="settings.difficulty"></legend>
+            <div class="segmented">
+              <label class="segmented__option"><input type="radio" name="settings-difficulty" value="easy" data-setting="difficulty"><span data-i18n="settings.easy"></span></label>
+              <label class="segmented__option"><input type="radio" name="settings-difficulty" value="normal" data-setting="difficulty"><span data-i18n="settings.normal"></span></label>
+              <label class="segmented__option"><input type="radio" name="settings-difficulty" value="hard" data-setting="difficulty"><span data-i18n="settings.hard"></span></label>
+            </div>
+            <p class="field__hint" data-i18n="settings.difficultyHint"></p>
+          </fieldset>
+          <div class="field">
+            <label class="field__label" for="ball-speed" data-i18n="settings.ballSpeed"></label>
+            <output class="field__value" data-setting-output="ballSpeed"></output>
+            <input id="ball-speed" class="range" type="range" min="0.7" max="1.3" step="0.05" data-setting="ballSpeed">
+          </div>
+          <div class="field">
+            <label class="field__label" for="paddle-sensitivity" data-i18n="settings.sensitivity"></label>
+            <output class="field__value" data-setting-output="paddleSensitivity"></output>
+            <input id="paddle-sensitivity" class="range" type="range" min="0.5" max="2" step="0.1" data-setting="paddleSensitivity">
+            <p class="field__hint" data-i18n="settings.sensitivityHint"></p>
+          </div>
+          <label class="switch"><span data-i18n="settings.screenShake"></span><input type="checkbox" role="switch" data-setting="screenShake"></label>
+          <label class="switch"><span data-i18n="settings.effects"></span><input type="checkbox" role="switch" data-setting="effects"></label>
+          <p class="field__hint" data-i18n="settings.effectsHint"></p>
+          <p class="field__hint" data-reduced-motion-note data-i18n="settings.reducedMotion" hidden></p>
+        </section>
+      </div>
+    </main>
+
+    <!-- How to play -->
+    <main class="screen screen--page" data-screen="howto" aria-labelledby="howto-title" hidden>
+      <div class="page">
+        <header class="page__header">
+          <button type="button" class="button button--ghost button--back" data-action="back" data-autofocus><span class="button__arrow" aria-hidden="true">←</span> <span data-i18n="common.back"></span></button>
+          <h1 id="howto-title" class="page__title" data-i18n="menu.howToPlay"></h1>
+        </header>
+        <section class="panel">
+          <h2 class="panel__title" data-i18n="howto.goalTitle"></h2>
+          <p data-i18n="howto.goal"></p>
+        </section>
+        <div class="page__columns">
+          <section class="panel">
+            <h2 class="panel__title" data-i18n="howto.desktopTitle"></h2>
+            <ul class="bullet-list">
+              <li data-i18n="howto.desktopMove"></li>
+              <li data-i18n="howto.desktopLaunch"></li>
+              <li data-i18n="howto.desktopPause"></li>
+              <li data-i18n="howto.desktopPurge"></li>
+            </ul>
+          </section>
+          <section class="panel">
+            <h2 class="panel__title" data-i18n="howto.touchTitle"></h2>
+            <ul class="bullet-list">
+              <li data-i18n="howto.touchMove"></li>
+              <li data-i18n="howto.touchLaunch"></li>
+              <li data-i18n="howto.touchPause"></li>
+              <li data-i18n="howto.touchPurge"></li>
+            </ul>
+          </section>
+        </div>
+        <section class="panel">
+          <h2 class="panel__title" data-i18n="howto.bricksTitle"></h2>
+          <ul class="codex" data-brick-codex></ul>
+        </section>
+        <section class="panel">
+          <h2 class="panel__title" data-i18n="howto.powerupsTitle"></h2>
+          <p data-i18n="howto.powerupsIntro"></p>
+          <ul class="codex" data-powerup-codex></ul>
+        </section>
+        <section class="panel">
+          <h2 class="panel__title" data-i18n="howto.scoringTitle"></h2>
+          <ul class="bullet-list">
+              <li data-i18n="howto.scoreCombo"></li>
+              <li data-i18n="howto.scoreChain"></li>
+              <li data-i18n="howto.scorePerfect"></li>
+              <li data-i18n="howto.scoreEnergy"></li>
+          </ul>
+        </section>
+      </div>
+    </main>
+
+    <!-- About -->
+    <main class="screen screen--page" data-screen="about" aria-labelledby="about-title" hidden>
+      <div class="page">
+        <header class="page__header">
+          <button type="button" class="button button--ghost button--back" data-action="back" data-autofocus><span class="button__arrow" aria-hidden="true">←</span> <span data-i18n="common.back"></span></button>
+          <h1 id="about-title" class="page__title" data-i18n="about.title"></h1>
+        </header>
+        <section class="panel">
+          <h2 class="panel__title" data-i18n="about.storyTitle"></h2>
+          <p data-i18n="about.story"></p>
+        </section>
+        <section class="panel">
+          <h2 class="panel__title" data-i18n="about.challengeTitle"></h2>
+          <p data-i18n="about.challenge"></p>
+        </section>
+        <section class="panel">
+          <h2 class="panel__title" data-i18n="about.techTitle"></h2>
+          <p data-i18n="about.tech"></p>
+        </section>
+        <p class="page__version" data-version></p>
+      </div>
+    </main>
+
+    <!-- Gameplay -->
+    <main class="screen screen--game" data-screen="game" aria-labelledby="game-title" hidden>
+      <h1 id="game-title" class="visually-hidden" data-i18n="app.title"></h1>
+      <div class="game">
+        <section class="hud" data-i18n-attr="aria-label:hud.region">
+          <dl class="hud__stats">
+            <div class="stat stat--score"><dt data-i18n="hud.score"></dt><dd data-hud="score" dir="ltr">0</dd></div>
+            <div class="stat"><dt data-i18n="hud.level"></dt><dd data-hud="level" dir="ltr"></dd></div>
+            <div class="stat stat--lives"><dt data-i18n="hud.lives"></dt><dd><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="currentColor"/><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.45"/></svg><span data-hud="lives"></span></dd></div>
+            <div class="stat stat--combo" data-hud="combo-box"><dt data-i18n="hud.combo"></dt><dd data-hud="combo" dir="ltr">0</dd></div>
+          </dl>
+        </section>
+
+        <div class="hud-actions">
+          <button type="button" class="button button--icon" data-action="pause" data-i18n-attr="aria-label:hud.pause;title:hud.pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg></button>
+          <button type="button" class="button button--icon" data-action="restart" data-i18n-attr="aria-label:hud.restart;title:hud.restart"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4.5 3.5v4h4"/></svg></button>
+          <button type="button" class="button button--icon" data-action="exit" data-i18n-attr="aria-label:hud.exit;title:hud.exit"><svg class="button__arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5M13 8l4 4-4 4M17 12H9"/></svg></button>
+        </div>
+
+        <div class="energy">
+          <span class="energy__label" data-i18n="hud.energy"></span>
+          <div class="energy__meter" data-hud="energy" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-attr="aria-label:hud.energy"><div class="energy__fill" data-hud="energy-fill"></div></div>
+          <button type="button" class="button button--purge" data-action="purge" data-hud="purge" data-i18n-attr="title:hud.purge;aria-label:hud.purge" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 5 13.5h5.5L9.5 22 19 9.5h-6z" fill="currentColor"/></svg><span data-i18n="hud.purgeShort"></span></button>
+        </div>
+
+        <ul class="powerups" data-hud="powerups" data-i18n-attr="aria-label:hud.powerups"></ul>
+
+        <div class="stage" data-stage>
+          <div class="stage__frame" data-stage-frame>
+            <canvas id="game-canvas" tabindex="0" data-autofocus data-i18n-attr="aria-label:hud.playfield"></canvas>
+            <div class="banner" data-banner data-visible="false" aria-live="polite">
+              <p class="banner__level" data-banner-level></p>
+              <p class="banner__name" data-banner-name></p>
+              <p class="banner__hint" data-banner-hint></p>
+              <p class="banner__launch" data-banner-launch></p>
+            </div>
+            <div class="praise" data-praise aria-live="polite"></div>
+            <div class="toasts" data-toasts aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="dialog" data-dialog="pause" aria-labelledby="pause-title">
+    <h2 id="pause-title" class="dialog__title" data-i18n="pause.title"></h2>
+    <div class="dialog__actions">
+      <button type="button" class="button button--primary button--large" data-action="resume" autofocus data-i18n="pause.resume"></button>
+      <button type="button" class="button" data-action="restart" data-i18n="pause.restart"></button>
+      <button type="button" class="button" data-action="settings" data-i18n="pause.settings"></button>
+      <button type="button" class="button button--danger" data-action="exit" data-i18n="pause.exit"></button>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog--victory" data-dialog="complete" aria-labelledby="complete-title">
+    <div class="dialog__burst" aria-hidden="true"></div>
+    <h2 id="complete-title" class="dialog__title" data-result-title></h2>
+    <p class="badge" data-perfect-badge data-i18n="praise.perfect"></p>
+    <p class="dialog__message" data-final-message data-i18n="complete.finalMessage"></p>
+    <dl class="results">
+      <div><dt data-i18n="complete.brickScore"></dt><dd data-result="brickScore" dir="ltr"></dd></div>
+      <div><dt data-i18n="complete.clearBonus"></dt><dd data-result="clearBonus" dir="ltr"></dd></div>
+      <div><dt data-i18n="complete.livesBonus"></dt><dd data-result="livesBonus" dir="ltr"></dd></div>
+      <div data-perfect-row><dt data-i18n="complete.perfectBonus"></dt><dd data-result="perfectBonus" dir="ltr"></dd></div>
+      <div class="results__total"><dt data-i18n="complete.total"></dt><dd data-result="total" dir="ltr"></dd></div>
+    </dl>
+    <div class="dialog__actions">
+      <button type="button" class="button button--primary button--large" data-action="next-level" autofocus data-i18n="complete.next"></button>
+      <button type="button" class="button button--primary button--large" data-action="play-again" data-i18n="complete.playAgain"></button>
+      <button type="button" class="button" data-action="menu" data-i18n="complete.menu"></button>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog--defeat" data-dialog="gameover" aria-labelledby="gameover-title">
+    <h2 id="gameover-title" class="dialog__title dialog__title--danger" data-i18n="gameover.title"></h2>
+    <p class="badge" data-new-best data-i18n="gameover.newBest"></p>
+    <dl class="results">
+      <div class="results__total"><dt data-i18n="gameover.finalScore"></dt><dd data-result="score" dir="ltr"></dd></div>
+      <div><dt data-i18n="gameover.bestScore"></dt><dd data-result="best" dir="ltr"></dd></div>
+      <div><dt data-i18n="gameover.bestCombo"></dt><dd data-result="maxCombo" dir="ltr"></dd></div>
+      <div><dt data-i18n="gameover.levels"></dt><dd data-result="levels" dir="ltr"></dd></div>
+    </dl>
+    <div class="dialog__actions">
+      <button type="button" class="button button--primary button--large" data-action="play-again" autofocus data-i18n="gameover.retry"></button>
+      <button type="button" class="button" data-action="menu" data-i18n="gameover.menu"></button>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" data-dialog="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <h2 id="confirm-title" class="dialog__title" data-confirm-title></h2>
+    <p id="confirm-message" class="dialog__message" data-confirm-message></p>
+    <div class="dialog__actions dialog__actions--row">
+      <button type="button" class="button" data-confirm="cancel" autofocus data-i18n="common.cancel"></button>
+      <button type="button" class="button button--danger" data-confirm="accept"></button>
+    </div>
+  </dialog>
+</body>
+</html>

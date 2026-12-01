@@ -1,0 +1,31 @@
+# Operating system clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors and local assistant settings
+.vscode/
+.idea/
+.claude/
+*.swp
+*~
+
+# Test output and logs
+tests/.shots/
+*.log
+__pycache__/
+*.pyc
+
+# Secrets must never be committed
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
+credentials*.json
+secrets*.json
+
+# The project has no packages
+node_modules/

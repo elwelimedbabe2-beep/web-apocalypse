@@ -1,0 +1,760 @@
+/* Gameplay screen: HUD, playfield stage and in-game overlays. */
+.screen--game {
+  overflow: hidden;
+  padding:
+    max(8px, env(safe-area-inset-top))
+    max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+  /* Fingers steer the paddle: the page must never scroll or select. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Portrait: status on top, playfield below, free room for the thumb. */
+.game {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  /* The power-up row has a fixed height so the playfield never resizes. */
+  grid-template-rows: auto auto 28px minmax(0, 1fr);
+  grid-template-areas:
+    'hud hud'
+    'energy actions'
+    'powerups powerups'
+    'stage stage';
+  gap: 8px;
+  width: min(100%, 760px);
+  min-height: 0;
+  margin-inline: auto;
+}
+
+.hud {
+  grid-area: hud;
+  min-width: 0;
+}
+
+.hud__stats {
+  display: grid;
+  grid-template-columns: 1.7fr 0.9fr 1fr 1.4fr;
+  gap: 6px;
+  margin: 0;
+}
+
+.stat {
+  min-width: 0;
+  padding: 3px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.stat dt {
+  overflow: hidden;
+  font-size: 0.66rem;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.stat dd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat--score dd {
+  color: var(--yellow);
+}
+
+.stat--lives svg {
+  width: 15px;
+  height: 15px;
+  color: var(--cyan);
+}
+
+.stat--lives [data-low='true'] {
+  color: var(--red);
+}
+
+.stat--combo {
+  transition: border-color var(--duration) ease, box-shadow var(--duration) ease;
+}
+
+.stat--combo[data-active='true'] {
+  border-color: var(--violet);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--violet) 35%, transparent);
+}
+
+.stat--combo[data-active='true'] dd {
+  color: var(--violet);
+}
+
+.hud-actions {
+  display: flex;
+  grid-area: actions;
+  gap: 6px;
+}
+
+.button--icon {
+  width: var(--tap-size);
+  padding: 0;
+}
+
+.button--icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.energy {
+  display: flex;
+  grid-area: energy;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.energy__label {
+  font-size: 0.68rem;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.energy__meter {
+  position: relative;
+  flex: 1;
+  min-width: 36px;
+  height: 12px;
+  overflow: hidden;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.energy__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent-gradient);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 320ms var(--ease-out);
+}
+
+[dir='rtl'] .energy__fill {
+  transform-origin: right;
+}
+
+.energy__meter[data-full='true'] {
+  border-color: var(--cyan);
+  box-shadow: var(--glow-strong);
+}
+
+.button--purge {
+  gap: 4px;
+  padding-inline: 10px;
+  font-size: 0.78rem;
+}
+
+.button--purge svg {
+  width: 18px;
+  height: 18px;
+}
+
+.button--purge:not(:disabled) {
+  background: var(--accent-gradient);
+  border-color: transparent;
+  color: var(--on-accent);
+  animation: ready-pulse 1.4s ease-in-out infinite;
+}
+
+.powerups {
+  display: flex;
+  grid-area: powerups;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.powerup {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  overflow: hidden;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--power);
+  border-radius: 8px;
+  animation: chip-in 320ms var(--ease-out);
+}
+
+.powerup canvas {
+  flex: none;
+  background: var(--playfield-top);
+  border-radius: 50%;
+}
+
+.powerup__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.powerup__time {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.powerup__bar {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--power);
+  transform-origin: left;
+}
+
+[dir='rtl'] .powerup__bar {
+  transform-origin: right;
+}
+
+@media (max-width: 440px) and (orientation: portrait) {
+  .hud__stats {
+    gap: 4px;
+  }
+
+  .stat {
+    padding-inline: 2px;
+  }
+
+  .stat dt {
+    font-size: 0.6rem;
+    letter-spacing: 0;
+  }
+
+  .stat dd {
+    font-size: clamp(0.8rem, 3.8vw, 0.98rem);
+  }
+
+  /* The meter keeps its accessible name; the caption gives its room away. */
+  .energy__label {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) and (orientation: portrait) {
+  .powerups:has(> :nth-child(4)) {
+    gap: 4px;
+  }
+
+  .powerups:has(> :nth-child(4)) .powerup {
+    gap: 3px;
+    padding-inline: 5px;
+  }
+
+  .powerups:has(> :nth-child(4)) .powerup__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---- Playfield ---- */
+.stage {
+  display: flex;
+  grid-area: stage;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.stage__frame {
+  position: relative;
+  flex: none;
+  margin-top: 2px;
+  overflow: hidden;
+  background: var(--playfield-top);
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--border-strong), var(--glow-soft);
+}
+
+.stage__frame canvas {
+  display: block;
+  cursor: none;
+}
+
+/* Level transition: a bright scan line sweeps down while the field fades in. */
+.stage__frame--enter canvas {
+  animation: field-in 700ms var(--ease-out);
+}
+
+.stage__frame--enter::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 100%;
+  background: linear-gradient(to bottom, transparent calc(100% - 90px), rgb(34 224 255 / 0.22) calc(100% - 3px), #bff4ff calc(100% - 2px), #bff4ff);
+  background-size: 100% 100%;
+  pointer-events: none;
+  transform: translateY(105%);
+  animation: scan-down 800ms var(--ease-out);
+}
+
+.stage__frame canvas:focus-visible {
+  outline: none;
+}
+
+.stage__frame:has(canvas:focus-visible) {
+  box-shadow: 0 0 0 2px var(--cyan), var(--glow-soft);
+}
+
+.screen--game[data-paused='true'] canvas {
+  cursor: default;
+}
+
+/* The playfield is always dark, so text over it keeps light colors. */
+.banner,
+.praise,
+.toasts {
+  position: absolute;
+  inset-inline: 4%;
+  text-align: center;
+  pointer-events: none;
+  color: #eaf2ff;
+}
+
+.banner {
+  top: 58%;
+  display: grid;
+  gap: 2px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px);
+  transition: opacity var(--duration-slow) ease, transform var(--duration-slow) var(--ease-out), visibility 0s linear var(--duration-slow);
+}
+
+.banner[data-visible='true'] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.banner[data-intro='false'] > :not(.banner__launch) {
+  display: none;
+}
+
+.banner__level {
+  font-family: var(--font-mono);
+  font-size: clamp(0.7rem, 2.8vw, 0.95rem);
+  color: #22e0ff;
+}
+
+.banner__name {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 5.4vw, 2rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+  text-shadow: 0 0 18px rgb(34 224 255 / 0.6);
+}
+
+.banner__hint {
+  font-size: clamp(0.76rem, 3vw, 0.95rem);
+  line-height: 1.45;
+  color: #bccbf0;
+  text-wrap: balance;
+}
+
+.banner__launch {
+  margin-top: 6px;
+  font-size: clamp(0.8rem, 3.2vw, 1rem);
+  font-weight: 700;
+  color: #ffd95a;
+}
+
+.praise {
+  top: 62%;
+}
+
+.praise__text {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 7vw, 2.7rem);
+  font-weight: 800;
+  letter-spacing: var(--tracking);
+  color: #ffffff;
+  text-shadow: 0 0 12px #22e0ff, 0 0 32px #ab74ff;
+  animation: praise-pop 1.25s var(--ease-out) both;
+}
+
+.praise__text[data-kind='critical'] {
+  text-shadow: 0 0 12px #ff5876, 0 0 32px #ff2e6e;
+}
+
+.praise__text[data-kind='perfect'] {
+  text-shadow: 0 0 12px #ffd95a, 0 0 32px #ffa047;
+}
+
+.toasts {
+  bottom: 24%;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.toast {
+  padding: 4px 14px;
+  background: rgb(6 10 30 / 0.72);
+  border: 1px solid rgb(34 224 255 / 0.6);
+  border-radius: 999px;
+  font-size: clamp(0.72rem, 3vw, 0.9rem);
+  font-weight: 700;
+  animation: toast-life 2s var(--ease-out) both;
+}
+
+.toast[data-kind='danger'] {
+  border-color: #ff5876;
+  color: #ff9db0;
+}
+
+.screen--game[data-paused='true'] :is(.praise__text, .toast) {
+  animation-play-state: paused;
+}
+
+/* ---- Dialogs ---- */
+.dialog {
+  position: fixed;
+  width: min(92vw, 420px);
+  max-height: 94vh;
+  max-height: 94dvh;
+  padding: clamp(18px, 4vw, 28px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  color: var(--text);
+  text-align: center;
+  background: var(--surface-strong);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow), var(--glow-soft);
+}
+
+.dialog::backdrop {
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
+}
+
+.dialog[open] {
+  animation: dialog-in 360ms var(--ease-out);
+}
+
+.dialog[open]::backdrop {
+  animation: fade-in 360ms ease;
+}
+
+.dialog__title {
+  margin-bottom: 16px;
+  font-size: clamp(1.35rem, 6vw, 1.9rem);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+
+.dialog__title--danger {
+  color: var(--red);
+  animation: danger-pulse 1.8s ease-in-out 3;
+}
+
+.dialog__message {
+  margin-bottom: 18px;
+  color: var(--text-muted);
+}
+
+.dialog__actions {
+  display: grid;
+  gap: 10px;
+}
+
+.dialog__actions--row {
+  grid-template-columns: 1fr 1fr;
+}
+
+.badge {
+  display: table;
+  margin: -6px auto 14px;
+  padding: 4px 16px;
+  font-weight: 800;
+  color: var(--yellow);
+  border: 1px solid var(--yellow);
+  border-radius: 999px;
+  animation: badge-pop 700ms var(--ease-out) 250ms both;
+}
+
+.results {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 20px;
+}
+
+.results > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 12px;
+  text-align: start;
+  background: var(--surface-sunken);
+  border-radius: 8px;
+}
+
+.results dt {
+  color: var(--text-muted);
+}
+
+.results dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.results .results__total {
+  font-size: 1.15rem;
+  border: 1px solid var(--border-strong);
+}
+
+.results__total dd {
+  color: var(--yellow);
+}
+
+.dialog--victory .results > div {
+  animation: rise-in 460ms var(--ease-out) both;
+}
+
+.dialog--victory .results > :nth-child(2) { animation-delay: 90ms; }
+.dialog--victory .results > :nth-child(3) { animation-delay: 180ms; }
+.dialog--victory .results > :nth-child(4) { animation-delay: 270ms; }
+.dialog--victory .results > :nth-child(5) { animation-delay: 360ms; }
+
+.dialog__burst {
+  position: absolute;
+  top: -90px;
+  left: 50%;
+  width: min(260px, 58vw);
+  aspect-ratio: 1;
+  translate: -50% 0;
+  background: repeating-conic-gradient(from 0deg, rgb(34 224 255 / 0.2) 0 8deg, transparent 8deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 20%, transparent 68%);
+  pointer-events: none;
+  animation: burst-spin 18s linear infinite;
+}
+
+.dialog--victory > :not(.dialog__burst) {
+  position: relative;
+}
+
+/* ---- Landscape: panels beside a full-height playfield ---- */
+@media (orientation: landscape) and (min-width: 520px) {
+  .game {
+    /* The playfield is sized first; the side panels share what is left. */
+    grid-template-columns:
+      minmax(0, 260px)
+      min(calc((100vh - 18px) * 0.75), calc(100vw - 320px))
+      minmax(0, 260px);
+    grid-template-columns:
+      minmax(0, 260px)
+      min(calc((100dvh - 18px) * 0.75), calc(100vw - 320px))
+      minmax(0, 260px);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'hud stage actions'
+      'energy stage powerups'
+      '. stage powerups';
+    justify-content: center;
+    column-gap: clamp(8px, 2vw, 24px);
+    width: 100%;
+  }
+
+  .hud__stats {
+    grid-template-columns: 1fr;
+  }
+
+  .hud-actions {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-start;
+  }
+
+  .stage {
+    align-items: center;
+  }
+
+  .stage__frame {
+    margin-top: 0;
+  }
+
+  .powerups {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .powerup {
+    flex: none;
+  }
+
+  .powerup__name {
+    flex: 1;
+  }
+
+  .energy {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .energy__meter {
+    flex: none;
+  }
+}
+
+/* ---- Short screens: wider, two-column summaries so buttons stay visible ---- */
+@media (max-height: 600px) {
+  .dialog {
+    width: min(94vw, 420px);
+    padding: 14px 18px;
+  }
+
+  .dialog__title {
+    margin-bottom: 8px;
+    font-size: 1.25rem;
+  }
+
+  .dialog__message {
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+
+  .dialog .badge {
+    margin-bottom: 8px;
+    padding-block: 0;
+    font-size: 0.85rem;
+  }
+
+  .dialog__actions {
+    gap: 8px;
+  }
+
+  .dialog .button--large {
+    min-height: var(--tap-size);
+    font-size: 1rem;
+  }
+
+  .results {
+    gap: 4px;
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+  }
+
+  .results > div {
+    padding: 2px 10px;
+  }
+
+  .results .results__total {
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-height: 600px) and (min-width: 520px) {
+  .dialog {
+    width: min(94vw, 620px);
+  }
+
+  .results {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .results .results__total {
+    grid-column: 1 / -1;
+  }
+
+  .dialog__actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-height: 380px) {
+  .dialog__burst,
+  .dialog--victory .dialog__message {
+    display: none;
+  }
+
+  .stat {
+    padding-block: 0;
+  }
+
+  .stat dd {
+    font-size: 0.9rem;
+  }
+}
+
+/* ---- Short landscape: effect chips in two compact columns ---- */
+@media (orientation: landscape) and (max-height: 500px) {
+  .powerups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 4px;
+  }
+
+  .powerup {
+    justify-content: center;
+  }
+
+  .powerup__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---- Smallest phones: the purge button shows its bolt, the meter gets room ---- */
+@media (max-width: 360px) and (orientation: portrait) {
+  .button--purge span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .button--purge {
+    width: var(--tap-size);
+    padding: 0;
+  }
+}

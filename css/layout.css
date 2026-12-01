@@ -1,0 +1,231 @@
+/* Page-level structure: backdrop, screens and menu layout. */
+#app {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding:
+    max(12px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+
+/* ---- Backdrop ---- */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity var(--duration-slow) ease;
+}
+
+body[data-view='game'] .backdrop {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.backdrop__glow {
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(34% 30% at 24% 28%, var(--glow-a), transparent 70%),
+    radial-gradient(32% 32% at 78% 66%, var(--glow-b), transparent 70%);
+}
+
+.backdrop__grid {
+  position: absolute;
+  inset-inline: -60%;
+  bottom: 0;
+  height: 46%;
+  overflow: hidden;
+  transform: perspective(420px) rotateX(62deg);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 55%);
+  mask-image: linear-gradient(to bottom, transparent, #000 55%);
+}
+
+.backdrop__grid::before {
+  content: '';
+  position: absolute;
+  inset: -56px 0 0;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.backdrop__particles {
+  position: absolute;
+  inset: 0;
+}
+
+.backdrop__watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(118vmin, 900px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: var(--watermark-opacity);
+}
+
+.backdrop__watermark svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- Main menu ---- */
+.screen--menu {
+  align-items: center;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2.4vh, 24px);
+  width: min(100%, 460px);
+  margin-block: auto;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: center;
+}
+
+.brand__emblem {
+  width: clamp(68px, 13vh, 120px);
+  aspect-ratio: 1;
+  filter: drop-shadow(var(--glow-soft));
+}
+
+.brand__emblem svg,
+.brand__wordmark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.brand__title {
+  width: 100%;
+}
+
+.brand__wordmark {
+  display: block;
+  width: 100%;
+  aspect-ratio: 144 / 34;
+  filter: drop-shadow(var(--glow-soft));
+}
+
+.brand__tagline {
+  font-family: var(--font-display);
+  font-size: clamp(0.78rem, 3.4vw, 1.05rem);
+  font-weight: 600;
+  letter-spacing: calc(var(--tracking) * 1.6);
+  color: var(--cyan);
+  text-wrap: balance;
+}
+
+.menu__nav {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 360px);
+}
+
+.menu__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  width: 100%;
+  max-width: 960px;
+  padding-top: 12px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+/* ---- Content pages ---- */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(100%, 760px);
+  margin-inline: auto;
+  padding-bottom: 24px;
+}
+
+.page__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding-block: 6px;
+}
+
+.page__title {
+  font-size: clamp(1.35rem, 5vw, 2rem);
+  letter-spacing: var(--tracking);
+  text-transform: uppercase;
+}
+
+.page__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.quick-settings {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.quick-settings .segmented:first-child {
+  flex: 1 1 180px;
+  max-width: 280px;
+}
+
+.quick-settings .segmented--icons {
+  flex: 0 0 96px;
+}
+
+.page__version {
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* ---- Boot notice ---- */
+.boot-notice {
+  position: fixed;
+  z-index: 100;
+  inset: auto 16px 16px;
+  max-width: 720px;
+  margin-inline: auto;
+  padding: 16px 20px;
+  background: var(--surface-strong);
+  border: 1px solid var(--red);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.boot-notice p + p {
+  margin-top: 10px;
+}

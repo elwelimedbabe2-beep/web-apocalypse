@@ -1,0 +1,4 @@
+# Each launcher keeps the line endings its system needs, wherever it is cloned.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
